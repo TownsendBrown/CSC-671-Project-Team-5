@@ -6,19 +6,28 @@ import torch.nn as nn
 from Data.data import load_splits, make_loaders
 from Models.CNN import CNN
 from Models.LSTM import LSTM
+from Models.MLP import MLP
+from Models.transformer import Transformer
 
 
 def main():
+    models = {
+        "cnn": (CNN, "raw"),
+        "lstm": (LSTM, "raw"),
+        "mlp": (MLP, "features"),
+        "transformer": (Transformer, "raw"),
+    }
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", choices=("cnn", "lstm"), default="cnn")
+    parser.add_argument("--model", choices=models, default="cnn")
     args = parser.parse_args()
 
+    model_class, input_kind = models[args.model]
     torch.manual_seed(0)
     train_loader, val_loader, _ = make_loaders(
-        load_splits("raw"), batch_size=64, seed=0
+        load_splits(input_kind), batch_size=64, seed=0
     )
 
-    model = CNN() if args.model == "cnn" else LSTM()
+    model = model_class()
     optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
     loss_fn = nn.CrossEntropyLoss()
     best_accuracy = 0
