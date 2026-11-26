@@ -1,1 +1,11 @@
-# config
+training:
+  learning_rate: 0.001
+  batch_size: 64
+  epochs: 20
+  seed: 0
+model_args:
+  hidden: 64
+  layers: 2
+  heads: 4
+  dropout: 0.1
+  patch: 8
