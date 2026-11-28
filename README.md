@@ -4,19 +4,39 @@
 
 - https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones
 
-## Commands
+## Requirements
+Run the commands from the repository root with PyTorch, NumPy, PyYAML, and Matplotlib installed.
+
+## Individual runs
 
 ```bash
-python3 -m Shared.train --model mlp --config Configs/MLP.yaml
-python3 -m Shared.train --model cnn --config Configs/CNN.yaml
-python3 -m Shared.train --model lstm --config Configs/LSTM.yaml
-python3 -m Shared.train --model transformer --config Configs/transformer.yaml
-
-python3 -m Shared.train --model example --config Configs/example.yaml --run-dir Output/Runs/example
+python3 -m Shared.train --model mlp --config Configs/tuned/MLP.yaml --run-dir Output/Runs/mlp-test
+python3 -m Shared.plot_results Output/Runs/mlp-test
 ```
 
---model selects the model and --config loads its YAML. 
+`--model` selects the model and `--config` loads its YAML.
 
-Edit the training section for learning rate, batch size, epochs, and seed. Edit model_args for settings like hidden-layer sizes.
+Use a new `--run-dir` for each trial to save its config, epoch history, validation result, and best checkpoint. The shorter training command without `--run-dir` saves the best checkpoint to `Output/Runs/<model>.pt`.
 
-The trainer saves the only the best checkpoint to Output/Runs/modelname.pt by default. Add --run-dir Output/Runs/example for example to save the config, metrics, and best.pt in a new folder for that test.
+## Baseline and tuned evaluation
+
+`Configs/baselines/` holds the original settings and `Configs/tuned/` holds the tuned settings.
+
+`python3 -m Shared.evaluate` trains all eight configurations from scratch and scores the validation-selected checkpoints on the held-out subjects. It copies the shared subject split and saves each run under `<model>/baseline` or `<model>/tuned`. After a successful evaluation, it replaces `Output/Runs/eval/` with the new results.
+
+Run evaluation, then plot its results.
+
+```bash
+python3 -m Shared.evaluate &&
+  python3 -m Shared.plot_results
+```
+
+`Output/Runs/eval/` contains `test_accuracy.csv` and `test_metrics.json`. The plot command reads this folder and writes the validation curves, loss curves, and test confusion matrices to `Output/Figures/`. The table reports accuracy as fractions. The matrix colors show percentages within each true activity and the cell labels show counts.
+
+## Score saved checkpoints
+
+Pass one or more saved run directories to score their existing checkpoints. Use `--subjects` for runs trained with a saved subject split and `--output-dir` to choose where their test scores go.
+
+```bash
+python3 -m Shared.evaluate Output/Runs/mlp-test --output-dir Output/Runs/mlp-test
+```

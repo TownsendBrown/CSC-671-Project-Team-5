@@ -5,23 +5,26 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-from Data.data import load_splits, make_loaders
+from Data.data import SPLITS_FILE, load_splits, make_loaders
 from Models.CNN import CNN
 from Models.LSTM import LSTM
 from Models.MLP import MLP
 from Models.transformer import Transformer
 
 
+MODELS = {
+    "cnn": (CNN, "raw"),
+    "lstm": (LSTM, "raw"),
+    "mlp": (MLP, "features"),
+    "transformer": (Transformer, "raw"),
+}
+
+
 def main():
-    models = {
-        "cnn": (CNN, "raw"),
-        "lstm": (LSTM, "raw"),
-        "mlp": (MLP, "features"),
-        "transformer": (Transformer, "raw"),
-    }
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", choices=models, default="cnn")
+    parser.add_argument("--model", choices=MODELS, default="cnn")
     parser.add_argument("--config", help="YAML file with training and model_args settings")
+    parser.add_argument("--subjects", type=Path, default=Path(SPLITS_FILE), help="Train, validation, and test subject split")
     parser.add_argument("--run-dir", type=Path, help="New directory for the config, metrics, and checkpoint")
     args = parser.parse_args()
 
@@ -67,11 +70,11 @@ def main():
         (args.run_dir / "config.yaml").write_text(yaml.safe_dump(settings, sort_keys=False), encoding="utf-8")
         checkpoint = args.run_dir / "best.pt"
 
-    model_class, input_kind = models[args.model]
+    model_class, input_kind = MODELS[args.model]
     seed = training["seed"]
     torch.manual_seed(seed)
     train_loader, val_loader, _ = make_loaders(
-        load_splits(input_kind), batch_size=training["batch_size"], seed=seed
+        load_splits(input_kind, splits_file=args.subjects), batch_size=training["batch_size"], seed=seed
     )
 
     model = model_class(**model_args)
